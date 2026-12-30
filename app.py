@@ -4,6 +4,7 @@ from pathlib import Path
 import os
 import secrets
 import sqlite3
+from urllib.parse import urlencode
 
 from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 
@@ -22,13 +23,25 @@ CREATE TABLE IF NOT EXISTS ballots (
     name TEXT NOT NULL, first_vote TEXT NOT NULL, second_vote TEXT NOT NULL,
     third_vote TEXT NOT NULL, PRIMARY KEY (plan_id, voter)
 );
+CREATE TABLE IF NOT EXISTS venues (
+    plan_id TEXT PRIMARY KEY REFERENCES plans(id), name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS outings (
+    plan_id TEXT PRIMARY KEY REFERENCES plans(id)
+);
+CREATE TABLE IF NOT EXISTS attendance (
+    plan_id TEXT NOT NULL, voter TEXT NOT NULL, present INTEGER NOT NULL,
+    PRIMARY KEY (plan_id, voter),
+    FOREIGN KEY (plan_id, voter) REFERENCES ballots(plan_id, voter)
+);
 """
 
 
 def create_app(config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
-        DATABASE=str(Path(app.instance_path) / "plans.sqlite3"),
+        DATABASE=os.environ.get("PLAN_DATABASE", str(Path(app.instance_path) / "plans.sqlite3")),
+        SESSION_COOKIE_SECURE=os.environ.get("PLAN_HTTPS") == "1",
         SECRET_KEY=os.environ.get("PLAN_SECRET"),
         MAX_CONTENT_LENGTH=16_384,
         SESSION_COOKIE_HTTPONLY=True,
@@ -70,10 +83,11 @@ def create_app(config=None):
         title = request.form.get("title", "").strip()
         budget = request.form.get("budget", "").strip()
         timezone = request.form.get("timezone", "").strip()
+        venue = request.form.get("venue", "").strip()
         values = [request.form.get(f"time_{i}", "") for i in range(3)]
         try:
             times = [datetime.strptime(value, "%Y-%m-%dT%H:%M").isoformat() for value in values]
-            if not 1 <= len(title) <= 100 or not 1 <= len(timezone) <= 60 or len(budget) > 80:
+            if not 1 <= len(title) <= 100 or not 1 <= len(timezone) <= 60 or len(budget) > 80 or len(venue) > 160:
                 raise ValueError
             if len(set(times)) != 3:
                 raise ValueError
@@ -86,6 +100,8 @@ def create_app(config=None):
                                (plan_id, session["visitor"], title, budget, timezone))
             connection.executemany("INSERT INTO options VALUES (?, ?, ?)",
                                    [(plan_id, i, time) for i, time in enumerate(times)])
+            if venue:
+                connection.execute("INSERT INTO venues VALUES (?, ?)", (plan_id, venue))
         return redirect(url_for("plan", plan_id=plan_id), code=303)
 
     @app.get("/p/<plan_id>")
@@ -96,11 +112,24 @@ def create_app(config=None):
             options = connection.execute("SELECT * FROM options WHERE plan_id = ? ORDER BY position",
                                          (plan_id,)).fetchall()
             ballots = connection.execute("SELECT * FROM ballots WHERE plan_id = ?", (plan_id,)).fetchall()
+            venue = connection.execute("SELECT name FROM venues WHERE plan_id = ?", (plan_id,)).fetchone()
+            owner = info["owner"] == session["visitor"]
+            roster = []
+            recorded = False
+            if owner and info["confirmed"] is not None:
+                recorded = connection.execute("SELECT 1 FROM outings WHERE plan_id = ?", (plan_id,)).fetchone() is not None
+                roster = connection.execute("""
+                    SELECT b.voter, b.name, a.present FROM ballots b
+                    LEFT JOIN attendance a ON a.plan_id = b.plan_id AND a.voter = b.voter
+                    WHERE b.plan_id = ? ORDER BY b.name COLLATE NOCASE
+                """, (plan_id,)).fetchall()
         previous = next((row for row in ballots if row["voter"] == session["visitor"]), None)
-        return render_template("plan.html", plan=info, options=options,
+        response = app.make_response(render_template("plan.html", plan=info, options=options,
                                ranked=rank_options(options, ballots), total=len(ballots),
-                               owner=info["owner"] == session["visitor"], previous=previous,
-                               labels=CHOICES)
+                               owner=owner, previous=previous, venue=venue, roster=roster, recorded=recorded,
+                               labels=CHOICES))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     @app.post("/p/<plan_id>/vote")
     def vote(plan_id):
@@ -135,6 +164,75 @@ def create_app(config=None):
                 abort(409, "This plan has already been confirmed.")
             connection.execute("UPDATE plans SET confirmed = ? WHERE id = ?", (position, plan_id))
         return redirect(url_for("plan", plan_id=plan_id), code=303)
+
+    @app.post("/p/<plan_id>/attendance")
+    def record_attendance(plan_id):
+        with db() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            info = get_plan(plan_id)
+            if info["owner"] != session["visitor"]:
+                abort(403)
+            if info["confirmed"] is None:
+                abort(409)
+            voters = connection.execute("SELECT voter FROM ballots WHERE plan_id = ?", (plan_id,))
+            records = []
+            for row in voters:
+                voter = row["voter"]
+                status = request.form.get(f"attendance_{voter}", "")
+                if status not in ("", "0", "1"):
+                    abort(400)
+                if status:
+                    records.append((plan_id, voter, int(status)))
+            connection.execute("INSERT OR IGNORE INTO outings VALUES (?)", (plan_id,))
+            connection.execute("DELETE FROM attendance WHERE plan_id = ?", (plan_id,))
+            connection.executemany("INSERT INTO attendance VALUES (?, ?, ?)", records)
+        return redirect(url_for("dashboard"), code=303)
+
+    @app.get("/dashboard")
+    def dashboard():
+        owner = session["visitor"]
+        with db() as connection:
+            connection.execute("BEGIN")
+            outings = connection.execute("""
+                SELECT p.id, p.title, p.timezone, v.name AS venue, o.starts_at,
+                    h.plan_id IS NOT NULL AS recorded,
+                    (SELECT COUNT(*) FROM attendance a
+                     WHERE a.plan_id = p.id AND a.present = 1) AS attended
+                FROM plans p
+                JOIN options o ON o.plan_id = p.id AND o.position = p.confirmed
+                LEFT JOIN venues v ON v.plan_id = p.id
+                LEFT JOIN outings h ON h.plan_id = p.id
+                WHERE p.owner = ? ORDER BY o.starts_at DESC, p.id
+            """, (owner,)).fetchall()
+            history = connection.execute("""
+                SELECT a.voter, b.name, a.present FROM attendance a
+                JOIN plans p ON p.id = a.plan_id
+                JOIN ballots b ON b.plan_id = a.plan_id AND b.voter = a.voter
+                JOIN options o ON o.plan_id = p.id AND o.position = p.confirmed
+                WHERE p.owner = ? ORDER BY o.starts_at DESC, p.id
+            """, (owner,)).fetchall()
+        friends = {}
+        for row in history:
+            stats = friends.setdefault(row["voter"], {"name": row["name"], "attended": 0, "total": 0})
+            stats["attended"] += row["present"]
+            stats["total"] += 1
+        places = {}
+        for outing in outings:
+            if outing["recorded"] and outing["venue"]:
+                name = outing["venue"]
+                place = places.setdefault(" ".join(name.casefold().split()), {"name": name, "visits": 0})
+                place["visits"] += 1
+        response = app.make_response(render_template(
+            "dashboard.html", outings=outings,
+            friends=sorted(friends.values(), key=lambda row: row["name"].casefold()),
+            places=sorted(places.values(), key=lambda row: (-row["visits"], row["name"].casefold())),
+        ))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
+    @app.template_filter("maps_url")
+    def maps_url(venue):
+        return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": venue})
 
     @app.template_filter("when")
     def format_time(value):

@@ -32,3 +32,32 @@ The first question is whether a small group gets to a confirmed plan with fewer 
 - `tests/` covers creating a poll, guest votes and edits, ranking, and organizer confirmation.
 
 Run `python -m unittest discover -s tests -v` locally. GitHub Actions runs the same command.
+
+## Organizer dashboard
+
+Use the same browser to create and confirm plans and open the dashboard. After an
+outing, record which guests attended from the confirmed plan page. Unknown
+outcomes are excluded. Attendance estimates start after three recorded outcomes
+for a guest and use (attended + 1) / (recorded + 2) to keep small samples from
+producing 0% or 100% predictions. Guests are matched by browser session across
+polls, so ask them to open each poll in the same browser. The dashboard is scoped
+to the current organizer session. Places appear in the visit history once you
+record an outing. Include a neighborhood or address in the venue name to help
+Google Maps find the intended location.
+
+## Share a pilot
+
+For a short hands-on demo, run the app on loopback and expose that port with an
+HTTPS tunnel. Open the public HTTPS address yourself before creating any polls
+so your organizer session is on the same hostname as the guest links.
+
+```sh
+PLAN_HTTPS=1 python -m flask --app app run --host 127.0.0.1 --port 5050
+cloudflared tunnel --url http://127.0.0.1:5050
+```
+
+Run these commands in separate terminals. Both processes and the machine must
+stay up for the link to work. For a longer pilot, run under a production WSGI
+server behind HTTPS, set `PLAN_HTTPS=1`, and set `PLAN_DATABASE` to a path on a
+persistent volume. Keep `PLAN_SECRET` stable across restarts. Anyone holding a
+poll link can open the poll and vote until it is confirmed.

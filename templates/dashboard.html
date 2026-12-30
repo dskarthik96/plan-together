@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Organizer dashboard · Plan Together{% endblock %}
+{% block content %}
+<section class="intro">
+<h1>Organizer dashboard</h1>
+<p>Attendance and places from plans you organized in this browser.</p>
+</section>
+<section class="panel">
+<h2>Attendance outlook</h2>
+<p class="muted">Estimates use recorded turnout across your outings. Guests need three recorded outcomes in the same browser before an estimate appears.</p>
+{% for friend in friends %}
+<article class="result"><div><h3>{{ friend.name }}</h3>
+<p>{{ friend.attended }} of {{ friend.total }} recorded outings attended</p></div>
+<strong>{% if friend.total >= 3 %}{{ (100 * (friend.attended + 1) / (friend.total + 2)) | round | int }}% estimated{% else %}Too little history{% endif %}</strong>
+</article>
+{% else %}
+<p>Record attendance after an outing to start seeing trends.</p>
+{% endfor %}
+</section>
+<section class="panel">
+<h2>Places you’ve been</h2>
+{% for place in places %}
+<article class="result"><div><h3>{{ place.name }}</h3><p>{{ place.visits }} {{ 'visit' if place.visits == 1 else 'visits' }}</p></div>
+<a href="{{ place.name | maps_url }}" rel="noreferrer">Open in Google Maps</a></article>
+{% else %}
+<p>Completed outings with a place will appear here.</p>
+{% endfor %}
+</section>
+<section class="panel">
+<h2>Confirmed outings</h2>
+{% for outing in outings %}
+<article class="result"><div><h3><a href="{{ url_for('plan', plan_id=outing.id) }}">{{ outing.title }}</a></h3>
+<p>{{ outing.starts_at | when }} · {{ outing.timezone }}{% if outing.venue %} · {{ outing.venue }}{% endif %}</p></div>
+{% if outing.recorded %}<span>{{ outing.attended }} marked attended</span>{% else %}<a href="{{ url_for('plan', plan_id=outing.id) }}">Record attendance</a>{% endif %}
+</article>
+{% else %}
+<p>Confirm a time to add an outing.</p>
+{% endfor %}
+</section>
+{% endblock %}

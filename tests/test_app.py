@@ -22,10 +22,10 @@ class PlanTests(unittest.TestCase):
             data["csrf"] = browser["csrf"]
         return client.post(path, data=data)
 
-    def create(self):
+    def create(self, venue=""):
         response = self.post(
             self.organizer, "/plans", title="Dinner meetup", timezone="Tokyo",
-            budget="¥3,000", time_0="2027-01-10T18:00",
+            budget="¥3,000", venue=venue, time_0="2027-01-10T18:00",
             time_1="2027-01-11T18:00", time_2="2027-01-12T18:00",
         )
         self.assertEqual(response.status_code, 303)
@@ -47,6 +47,33 @@ class PlanTests(unittest.TestCase):
         self.assertIn("Confirmed time", self.guest.get(path).text)
         self.assertEqual(self.post(self.guest, path + "/vote", name="Guest",
                                    vote_0="yes", vote_1="yes", vote_2="yes").status_code, 409)
+
+    def test_attendance_dashboard_is_private_and_counts_completed_visits(self):
+        self.guest.get("/")
+        with self.guest.session_transaction() as browser:
+            attendance = f"attendance_{browser['visitor']}"
+
+        for status in ("1", "0", "1", ""):
+            path = self.create(venue="Cafe & Bar, Shibuya")
+            self.assertIn("Cafe+%26+Bar%2C+Shibuya", self.guest.get(path).text)
+            vote = self.post(self.guest, path + "/vote", name="Ari",
+                             vote_0="yes", vote_1="maybe", vote_2="no")
+            self.assertEqual(vote.status_code, 303)
+            self.assertEqual(self.post(self.organizer, path + "/attendance").status_code, 409)
+            self.assertEqual(self.post(self.organizer, path + "/confirm", position=0).status_code, 303)
+            self.assertEqual(self.post(self.guest, path + "/attendance").status_code, 403)
+            self.assertNotIn("Record attendance", self.guest.get(path).text)
+            if status:
+                saved = self.post(self.organizer, path + "/attendance", **{attendance: status})
+                self.assertEqual(saved.status_code, 303)
+
+        page = self.organizer.get("/dashboard")
+        self.assertIn("60% estimated", page.text)
+        self.assertIn("2 of 3 recorded outings attended", page.text)
+        self.assertIn("3 visits", page.text)
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        self.assertNotIn("Ari", self.guest.get("/dashboard").text)
+        self.assertNotIn("Cafe", self.guest.get("/dashboard").text)
 
     def test_duplicate_options_and_missing_csrf(self):
         self.assertEqual(self.organizer.post("/plans").status_code, 400)

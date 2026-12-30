@@ -2,7 +2,7 @@
 {% block content %}
 <section class="intro">
 <h1>Pick a time together.</h1>
-<p>Propose three times, share one link, and see which option works for your group.</p>
+<p>Settle dinner plans without the back-and-forth. Share three times, let friends vote without signing up, and confirm the date in one place.</p>
 </section>
 <form class="panel" action="{{ url_for('create_plan') }}" method="post">
 <input type="hidden" name="csrf" value="{{ session.csrf }}">
@@ -12,6 +12,7 @@
 <label>Timezone<input name="timezone" required maxlength="60" placeholder="e.g. Tokyo time" value="{{ request.form.get('timezone', '') }}"></label>
 <label>Budget <span class="muted">(optional)</span><input name="budget" maxlength="80" placeholder="e.g. ¥3,000 per person" value="{{ request.form.get('budget', '') }}"></label>
 </div>
+<label>Place or restaurant <span class="muted">(optional)</span><input name="venue" maxlength="160" placeholder="Restaurant name, neighborhood or address" value="{{ request.form.get('venue', '') }}"></label>
 <fieldset><legend>Possible times</legend>
 {% for i in range(3) %}
 <label>Option {{ i + 1 }}<input type="datetime-local" name="time_{{ i }}" value="{{ request.form.get('time_' ~ i, '') }}" required></label>

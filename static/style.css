@@ -29,3 +29,8 @@ legend{font-weight:750;margin-bottom:8px}
 .result p,#share-status{font-size:.9rem;color:var(--muted)}
 .error{color:#8b2924;margin-bottom:12px}
 @media(max-width:480px){main{margin-top:30px}.pair{grid-template-columns:1fr}.result{align-items:flex-start;flex-direction:column}}
+.site-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a{color:var(--green)}
+select{display:block;max-width:100%;font:inherit;padding:8px 10px;margin-top:5px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink)}
+.panel form,.panel>.muted{margin-bottom:12px}
+.result>div{min-width:0;overflow-wrap:anywhere}
