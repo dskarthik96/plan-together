@@ -1,6 +1,32 @@
 # Plan Together
 
-Picking a time for dinner shouldn't take forty messages. Plan Together turns three suggested times into one shareable poll. Guests vote without creating accounts, and the organizer confirms a time once there's enough information.
+**Live demo:** [plan-together.onrender.com](https://plan-together.onrender.com/) runs on Render’s free tier. The first request after inactivity may take about a minute. Polls and outing history use temporary SQLite storage and can be lost after a restart or redeploy.
+
+I built Plan Together for the point in a group chat when everyone wants to meet, but no one has settled on a time. For a dinner with friends, I want to put three options in one link, see who can make each one, and confirm a date without reading back through the chat.
+
+## Why I built it
+
+A chat thread is great for throwing out ideas. It gets harder to use once replies are scattered across messages, someone changes their availability, or a “maybe” needs to be counted differently from a firm yes. As the organizer, I still have to tally the replies and tell everyone which option we picked.
+
+A calendar invite is useful once I have a date. A scheduling poll helps collect votes, but I wanted the same place to capture the restaurant and approximate budget, confirm what we chose, and keep a record of where we actually went. Those steps matter to me because I want to look back at the outings we made happen, as well as get the next one on the calendar.
+
+## How I tailored it to my group
+
+- **Three options and one link.** I can drop a short list of times into the group chat. Friends open it on their phones and vote without signing up. Returning guests can see their saved reply.
+- **Room for a flexible answer.** Each friend marks every slot as **Works**, **Can make it**, or **Can’t**. Options rank by the number who could attend, then by firm yes votes, then by the earliest time. The suggested time summarizes the best upcoming option based on these rules. I can confirm whichever slot makes sense for the group.
+- **Enough context to decide.** A plan can include a restaurant or venue and an approximate per-person budget. The organizer selects a timezone such as **Asia/Tokyo**, and only future times can be proposed. A venue search opens in Google Maps from the form and from the poll.
+- **A record of what happened.** After a confirmed outing, I mark who attended, save private notes, and look back at places we visited and how often we went. Attendance estimates start after three recorded outcomes for a guest and use `(attended + 1) / (recorded + 2)`. Unknown outcomes are excluded. The estimate describes past turnout with a small adjustment for limited data.
+
+My first test is one real dinner. I want to see how many reminders I send and how long it takes to confirm a time compared with making plans entirely in chat.
+
+## Use it with friends
+
+1. Open the app and create a plan with three different times.
+2. Copy the poll link into the group chat. Anyone with that link can view the poll and vote until you confirm a time.
+3. Use **Edit poll** from the organizer’s browser to update an open poll. Changing a proposed time or timezone clears replies so guests can vote on the new options. Confirm a time from the browser where you created the plan. Friends can reopen the same link to see the result.
+4. After the outing, record attendance on the confirmed plan page. Open **Organizer dashboard** to see your attendance and venue history.
+
+The app uses browser cookies to recognize organizers and guests. Keep the same browser and site URL for organizer access. Friends should use the same browser across polls if they want their past attendance to be linked. Clearing cookies or switching browser profiles loses access to the previous identity. The dashboard only shows plans created by the current browser identity.
 
 ## Try it locally
 
@@ -13,51 +39,59 @@ python -m pip install -r requirements.txt
 python -m flask --app app run
 ```
 
-Open <http://127.0.0.1:5000>. Create a plan, then open its link in a private window to try the guest experience. Keep the original window open to confirm the result as organizer. To invite people on other devices, run the app on a host they can reach. The local Flask development server is for testing.
+Open <http://127.0.0.1:5000>. Create a plan in your normal browser window and open its poll link in a private window to test voting as a guest. Use the original window to confirm.
 
-## How decisions work
+## Host it at a public URL
 
-Each person can mark a slot as **Works**, **Can make it**, or **Can’t**. The app ranks options by total possible attendees, then by firm yes votes, then by the earliest time. It shows all three counts so the organizer can choose differently if needed. Budget is informational. Dates and times use the timezone label the organizer enters.
+### Stable hosting on Render
 
-A browser session identifies the organizer and each guest. A guest can update their reply from the same browser. Confirmation closes voting. Replies and the final choice are stored in SQLite. Poll links are intended for the invited group. Anyone who receives one can open the poll and vote.
+Render is one way to give friends an HTTPS address that works when your laptop is off. The app uses SQLite, so choose a **paid web service with a persistent disk** and run a single instance. Each person can use the hosted app to organize their own polls.
 
-## What I want to learn
+1. In Render, create a **Web Service** and connect this repository and the `main` branch. If you're hosting your own copy, connect your fork.
+2. Choose the Python runtime and enter these commands.
 
-The first question is whether a small group gets to a confirmed plan with fewer follow-up messages. For the first few real events, compare time to confirmation and the number of reminders with how each organizer normally plans. If people miss out repeatedly, test ways to surface that trade-off before changing the ranking.
+   | Render setting | Value |
+   | --- | --- |
+   | Build command | `python -m pip install -r requirements.txt gunicorn` |
+   | Start command | `gunicorn --bind "0.0.0.0:$PORT" 'app:create_app()'` |
 
-## Repository
+3. Attach a persistent disk and mount it at `/var/data`. Set these environment variables before deploying.
 
-- `app.py` contains the Flask routes, SQLite storage, and availability ranking.
-- `templates/` and `static/` contain the interface.
-- `tests/` covers creating a poll, guest votes and edits, ranking, and organizer confirmation.
+   | Variable | Value |
+   | --- | --- |
+   | `PLAN_DATABASE` | `/var/data/plans.sqlite3` |
+   | `PLAN_HTTPS` | `1` |
+   | `PLAN_SECRET` | A long random value that stays the same across restarts and deploys |
 
-Run `python -m unittest discover -s tests -v` locally. GitHub Actions runs the same command.
+   Generate the secret with `python3 -c 'import secrets; print(secrets.token_hex(32))'` and paste it into Render’s environment settings. Changing it invalidates existing browser sessions, including organizer access.
 
-## Organizer dashboard
+4. Deploy and open the service’s HTTPS URL. Create a test poll there, open its link on a phone or in a private window, submit a vote, and confirm from the original window. After a restart or redeploy, reopen the poll and check that the result and organizer access persist.
+5. Share the **poll link** to invite friends to vote. Share the **app homepage** with someone who wants to create their own poll.
 
-Use the same browser to create and confirm plans and open the dashboard. After an
-outing, record which guests attended from the confirmed plan page. Unknown
-outcomes are excluded. Attendance estimates start after three recorded outcomes
-for a guest and use (attended + 1) / (recorded + 2) to keep small samples from
-producing 0% or 100% predictions. Guests are matched by browser session across
-polls, so ask them to open each poll in the same browser. The dashboard is scoped
-to the current organizer session. Places appear in the visit history once you
-record an outing. Include a neighborhood or address in the venue name to help
-Google Maps find the intended location.
+The same setup works on another Python host with HTTPS, a production WSGI server, and a writable persistent volume. Keep regular backups of the SQLite database if the outing history matters to you.
 
-## Share a pilot
+[Render Flask deployment guide](https://render.com/docs/deploy-flask) · [Render persistent disks](https://render.com/docs/disks)
 
-For a short hands-on demo, run the app on loopback and expose that port with an
-HTTPS tunnel. Open the public HTTPS address yourself before creating any polls
-so your organizer session is on the same hostname as the guest links.
+### Temporary link for a quick demo
+
+Install `cloudflared`. First start the app in an activated virtual environment.
 
 ```sh
 PLAN_HTTPS=1 python -m flask --app app run --host 127.0.0.1 --port 5050
+```
+
+In a second terminal, start the tunnel.
+
+```sh
 cloudflared tunnel --url http://127.0.0.1:5050
 ```
 
-Run these commands in separate terminals. Both processes and the machine must
-stay up for the link to work. For a longer pilot, run under a production WSGI
-server behind HTTPS, set `PLAN_HTTPS=1`, and set `PLAN_DATABASE` to a path on a
-persistent volume. Keep `PLAN_SECRET` stable across restarts. Anyone holding a
-poll link can open the poll and vote until it is confirmed.
+Open the generated HTTPS URL yourself and create the poll there so your organizer cookie belongs to the same host your friends visit. The URL depends on your machine and both processes staying online, and a new tunnel can give you a different URL.
+
+[Cloudflare Quick Tunnels guide](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+
+## Development
+
+`app.py` contains the Flask routes, SQLite storage, and availability ranking. The interface lives in `templates/` and `static/`.
+
+Run `python -m unittest discover -s tests -v` locally. GitHub Actions runs the same command.

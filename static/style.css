@@ -34,3 +34,6 @@ a{color:var(--green)}
 select{display:block;max-width:100%;font:inherit;padding:8px 10px;margin-top:5px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink)}
 .panel form,.panel>.muted{margin-bottom:12px}
 .result>div{min-width:0;overflow-wrap:anywhere}
+textarea{display:block;width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:7px;margin-top:5px}
+.insight{background:var(--light);border-radius:7px;padding:12px;margin-bottom:12px}
+.outing-notes{white-space:pre-wrap}

@@ -4,11 +4,12 @@
 <section class="intro">
 <h1>{{ plan.title }}</h1>
 <p>{{ plan.timezone }}{% if plan.budget %} · {{ plan.budget }}{% endif %}</p>
-{% if venue %}<p><a href="{{ venue.name | maps_url }}" rel="noreferrer">{{ venue.name }} · Google Maps</a></p>{% endif %}
+{% if venue %}<p><a href="{{ venue.name | maps_url }}" rel="noreferrer">Open {{ venue.name }} in Google Maps</a></p>{% endif %}
 </section>
 {% if plan.confirmed is not none %}
 <section class="panel confirmed"><h2>Confirmed time</h2><p>{{ options[plan.confirmed].starts_at | when }}</p></section>
 {% else %}
+{% if owner %}<p class="panel"><a href="{{ url_for('edit_plan', plan_id=plan.id) }}">Edit poll</a></p>{% endif %}
 <section class="panel share">
 <h2>Share the vote</h2>
 <label for="share-link" class="muted">Anyone with the link can vote.</label>
@@ -18,31 +19,44 @@
 </div>
 <p id="share-status" role="status"></p>
 </section>
+{% if previous %}
+<section class="panel"><h2>Your reply</h2><p>{{ previous.name }}</p>
+{% for option in options %}
+<p>{{ option.starts_at | when }} · {{ labels.get(previous[['first_vote','second_vote','third_vote'][option.position]], 'Time had passed') }}</p>
+{% endfor %}
+</section>
+{% elif upcoming %}
 <form class="panel" action="{{ url_for('vote', plan_id=plan.id) }}" method="post">
 <input type="hidden" name="csrf" value="{{ session.csrf }}">
-<h2>{{ 'Update your vote' if previous else 'Vote on times' }}</h2>
+<input type="hidden" name="revision" value="{{ revision }}">
+<h2>Vote on times</h2>
 <label>Your name<input name="name" maxlength="60" required value="{{ previous.name if previous else '' }}"></label>
 {% for option in options %}
-<fieldset class="slot"><legend>{{ option.starts_at | when }}</legend>
+<fieldset class="slot"><legend>{{ option.starts_at | when }}{% if option.position not in upcoming %} · Passed{% endif %}</legend>
 <div class="choices">
 {% for value, label in labels.items() %}
-<label><input type="radio" name="vote_{{ option.position }}" value="{{ value }}" required
-{% if previous and previous[['first_vote','second_vote','third_vote'][option.position]] == value %}checked{% endif %}><span>{{ label }}</span></label>
+<label><input type="radio" name="vote_{{ option.position }}" value="{{ value }}" required {% if option.position not in upcoming %}{% if value == 'no' %}checked{% else %}disabled{% endif %}{% endif %}><span>{{ label }}</span></label>
 {% endfor %}
 </div>
 </fieldset>
 {% endfor %}
 <button type="submit">Save vote</button>
 </form>
+{% else %}<p class="panel">All proposed times have passed.</p>{% endif %}
 {% endif %}
 <section class="panel">
 <h2>Availability</h2>
+{% if plan.confirmed is none and best %}
+<aside class="insight"><h3>Suggested time</h3>
+<p>{{ best.option.starts_at | when }} · {{ plan.timezone }}</p>
+<p>{{ best.works + best.flexible }} could make it, including {{ best.works }} firm yes votes. Ties go to more firm yes votes, then the earlier time.</p></aside>
+{% endif %}
 <p class="muted">{{ total }} {{ 'reply' if total == 1 else 'replies' }}{% if total %} · Ranked by who can attend, then firm yes votes, then earliest time.{% endif %}</p>
 {% for row in ranked %}
 <article class="result">
 <div><h3>{{ row.option.starts_at | when }}</h3>
 {% if total %}<p>{{ row.works }} works · {{ row.flexible }} can make it · {{ row.cannot }} can’t</p>{% endif %}</div>
-{% if owner and plan.confirmed is none and total %}
+{% if owner and plan.confirmed is none and total and row.option.position in upcoming %}
 <form action="{{ url_for('confirm', plan_id=plan.id) }}" method="post">
 <input type="hidden" name="csrf" value="{{ session.csrf }}">
 <button name="position" value="{{ row.option.position }}" type="submit">Confirm time</button>
@@ -64,6 +78,7 @@
 <option value="0" {% if guest.present == 0 %}selected{% endif %}>Did not attend</option>
 </select></label>
 {% endfor %}
+<label>Outing notes <span class="muted">(private)</span><textarea name="notes" maxlength="2000" rows="4" placeholder="What we did, what worked, or what to remember next time">{{ notes.notes if notes else '' }}</textarea></label>
 <button type="submit">{{ 'Update attendance' if recorded else 'Save completed outing' }}</button>
 </form>
 {% endif %}
