@@ -1,0 +1,31 @@
+:root{color-scheme:light;--ink:#211f19;--muted:#645f52;--paper:#f7f4eb;--line:#d8d1bf;--green:#184d39;--light:#e7efe6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.site-header{border-bottom:1px solid var(--line);padding:16px max(20px,calc((100vw - 720px)/2))}
+.brand{color:var(--green);font-weight:750;text-decoration:none;white-space:nowrap}
+main{width:min(720px,calc(100% - 32px));margin:45px auto 64px}
+.intro{margin-bottom:24px}
+h1{font:normal clamp(2.6rem,8vw,4.6rem)/1.03 Georgia,serif;letter-spacing:-.04em;margin:0 0 12px;overflow-wrap:anywhere}
+h2{font:normal 1.65rem/1.2 Georgia,serif;margin:0 0 10px}
+h3,p{margin:0}
+.intro p,.muted{color:var(--muted)}
+.panel{background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:clamp(16px,4vw,28px);margin:0 0 16px}
+button,input{font:inherit}
+label{display:block;font-weight:650;margin-bottom:12px}
+input:not([type=radio]){display:block;width:100%;min-width:0;border:1px solid var(--line);background:white;color:var(--ink);padding:10px 12px;border-radius:7px;margin-top:5px}
+button{background:var(--green);color:white;border:0;border-radius:7px;padding:10px 15px;font-weight:700;cursor:pointer}
+button:hover{background:#103729}
+:focus-visible{outline:3px solid #976100;outline-offset:3px}
+fieldset{border:0;margin:7px 0 15px;padding:0;min-width:0}
+legend{font-weight:750;margin-bottom:8px}
+.pair,.share-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.share-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.share-row input{margin:0}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:0;cursor:pointer}
+.choices label:has(:checked),.confirmed{background:var(--light)}
+.result{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.result h3{font-size:1rem}
+.result p,#share-status{font-size:.9rem;color:var(--muted)}
+.error{color:#8b2924;margin-bottom:12px}
+@media(max-width:480px){main{margin-top:30px}.pair{grid-template-columns:1fr}.result{align-items:flex-start;flex-direction:column}}

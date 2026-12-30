@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ plan.title }} · Plan Together{% endblock %}
+{% block content %}
+<section class="intro">
+<h1>{{ plan.title }}</h1>
+<p>{{ plan.timezone }}{% if plan.budget %} · {{ plan.budget }}{% endif %}</p>
+</section>
+{% if plan.confirmed is not none %}
+<section class="panel confirmed"><h2>Confirmed time</h2><p>{{ options[plan.confirmed].starts_at | when }}</p></section>
+{% else %}
+<section class="panel share">
+<h2>Share the vote</h2>
+<label for="share-link" class="muted">Anyone with the link can vote.</label>
+<div class="share-row">
+<input id="share-link" type="url" readonly value="{{ request.url }}">
+<button type="button" id="copy-link">Copy link</button>
+</div>
+<p id="share-status" role="status"></p>
+</section>
+<form class="panel" action="{{ url_for('vote', plan_id=plan.id) }}" method="post">
+<input type="hidden" name="csrf" value="{{ session.csrf }}">
+<h2>{{ 'Update your vote' if previous else 'Vote on times' }}</h2>
+<label>Your name<input name="name" maxlength="60" required value="{{ previous.name if previous else '' }}"></label>
+{% for option in options %}
+<fieldset class="slot"><legend>{{ option.starts_at | when }}</legend>
+<div class="choices">
+{% for value, label in labels.items() %}
+<label><input type="radio" name="vote_{{ option.position }}" value="{{ value }}" required
+{% if previous and previous[['first_vote','second_vote','third_vote'][option.position]] == value %}checked{% endif %}><span>{{ label }}</span></label>
+{% endfor %}
+</div>
+</fieldset>
+{% endfor %}
+<button type="submit">Save vote</button>
+</form>
+{% endif %}
+<section class="panel">
+<h2>Availability</h2>
+<p class="muted">{{ total }} {{ 'reply' if total == 1 else 'replies' }}{% if total %} · Ranked by who can attend, then firm yes votes, then earliest time.{% endif %}</p>
+{% for row in ranked %}
+<article class="result">
+<div><h3>{{ row.option.starts_at | when }}</h3>
+{% if total %}<p>{{ row.works }} works · {{ row.flexible }} can make it · {{ row.cannot }} can’t</p>{% endif %}</div>
+{% if owner and plan.confirmed is none and total %}
+<form action="{{ url_for('confirm', plan_id=plan.id) }}" method="post">
+<input type="hidden" name="csrf" value="{{ session.csrf }}">
+<button name="position" value="{{ row.option.position }}" type="submit">Confirm time</button>
+</form>
+{% endif %}
+</article>
+{% endfor %}
+</section>
+{% endblock %}
