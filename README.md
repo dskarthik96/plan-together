@@ -17,8 +17,6 @@ A calendar invite is useful once I have a date. A scheduling poll helps collect 
 - **Enough context to decide.** A plan can include a restaurant or venue and an approximate per-person budget. The organizer selects a timezone such as **Asia/Tokyo**, and only future times can be proposed. A venue search opens in Google Maps from the form and from the poll.
 - **A record of what happened.** After a confirmed outing, I mark who attended, save private notes, and look back at places we visited and how often we went. Attendance estimates start after three recorded outcomes for a guest and use `(attended + 1) / (recorded + 2)`. Unknown outcomes are excluded. The estimate describes past turnout with a small adjustment for limited data.
 
-My first test is one real dinner. I want to see how many reminders I send and how long it takes to confirm a time compared with making plans entirely in chat.
-
 ## Use it with friends
 
 1. Open the app and create a plan with three different times.
@@ -27,6 +25,47 @@ My first test is one real dinner. I want to see how many reminders I send and ho
 4. After the outing, record attendance on the confirmed plan page. Open **Organizer dashboard** to see your attendance and venue history.
 
 The app uses browser cookies to recognize organizers and guests. Keep the same browser and site URL for organizer access. Friends should use the same browser across polls if they want their past attendance to be linked. Clearing cookies or switching browser profiles loses access to the previous identity. The dashboard only shows plans created by the current browser identity.
+
+## Screenshots
+
+These screenshots use a sample ramen outing and fictional replies.
+
+### Create and share a poll
+
+Set three future times and add a budget or venue if they help friends decide. The venue preview opens a Google Maps search. Share the poll URL that appears after you create it.
+
+![Create poll form with three suggested dates, a Tokyo timezone, budget, and Google Maps preview](docs/screenshots/create-poll.jpg)
+
+### Pick a time from the replies
+
+Friends can mark each slot as **Works**, **Can make it**, or **Can’t**. The suggested time explains how many people could come and how many gave a firm yes. The organizer can confirm another option.
+
+![Availability results with the suggested time, vote totals, and organizer confirmation controls](docs/screenshots/poll-results.jpg)
+
+### Reopen polls and log the outing
+
+Return to the homepage in the same browser and choose **View results** under **Your polls**. The organizer dashboard lists open polls and confirmed outings, along with private notes and a history of places visited.
+
+![Organizer dashboard showing open polls, attendance outlook, venue history, and a sample outing note](docs/screenshots/organizer-dashboard.jpg)
+
+## When I’d use each tool
+
+| Tool | When it fits |
+| --- | --- |
+| Group chat | We already know each other’s schedules and one quick check will settle the plan. |
+| [Doodle Group Poll](https://doodle.com/en/product/polls/) | I need a general-purpose poll with event details and guest voting without an account. |
+| [Rallly](https://rallly.co/) | I want a standalone scheduling poll. Guests can vote without an account, and an organizer account can help manage polls across devices. |
+| [When2meet](https://www.when2meet.com/) | We need to find overlapping availability across a wider calendar window before choosing specific times. |
+| Plan Together | The same friends meet repeatedly, I can shortlist three times, and I want to remember where we went, who came, and what to do next time. |
+
+My working hypothesis is that the outing record gives a recurring friend group a reason to return. Sharing a link and voting without an account are already common. The question is whether having the decision, venue, and recap together helps me plan the next outing.
+
+## What I’ll test next
+
+1. **Try three real outings with one recurring group.** For each, log the time from the first invite to confirmation, the number of reminders, and the share of invited friends who replied. Compare that with a few recent plans organized in chat or with the group’s usual poll tool.
+2. **Check whether the outing history gets reused.** After each event, spend under a minute recording turnout and one note. Before the next outing, see whether the group actually uses a previous venue, turnout record, or note to make a decision.
+3. **Make history recoverable before relying on it.** The free demo’s storage can reset and organizer access is tied to one browser. If the group uses the history, prioritize durable storage and organizer recovery before expanding attendance estimates. Keep participation account-free while testing whether these changes help.
+4. **Let the results guide the scope.** If scheduling is faster but nobody revisits the history, keep the app focused on fast dinner polls. If people return for the outing record, test a group history that the organizer can choose to share.
 
 ## Try it locally
 
