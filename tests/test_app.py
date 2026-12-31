@@ -103,6 +103,20 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(self.post(self.guest, path + "/vote", revision=revision, **guest_vote).status_code, 409)
         self.assertEqual(self.post(self.guest, path + "/vote", **guest_vote).status_code, 303)
 
+    def test_organizer_can_reopen_polls_from_home_and_dashboard(self):
+        path = self.create()
+        homepage = self.organizer.get("/")
+        self.assertIn("Your polls", homepage.text)
+        self.assertIn(f'href="{path}">View results', homepage.text)
+        self.assertNotIn("Possible times", homepage.text)
+        self.assertIn("Possible times", self.organizer.get("/?new=1").text)
+        self.assertNotIn("Dinner meetup", self.guest.get("/").text)
+        self.assertIn(f'href="{path}">View results', self.organizer.get("/dashboard").text)
+        self.assertIn(f'value="http://localhost{path}"', self.organizer.get(path).text)
+        self.assertEqual(self.post(self.organizer, path + "/confirm", position=0).status_code, 303)
+        self.assertIn("Confirmed ·", self.organizer.get("/").text)
+        self.assertIn(f'value="http://localhost{path}"', self.organizer.get(path).text)
+
     def test_duplicate_options_and_missing_csrf(self):
         self.assertEqual(self.organizer.post("/plans").status_code, 400)
         response = self.post(self.organizer, "/plans", title="Dinner", timezone="Asia/Tokyo",

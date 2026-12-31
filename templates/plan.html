@@ -6,19 +6,22 @@
 <p>{{ plan.timezone }}{% if plan.budget %} · {{ plan.budget }}{% endif %}</p>
 {% if venue %}<p><a href="{{ venue.name | maps_url }}" rel="noreferrer">Open {{ venue.name }} in Google Maps</a></p>{% endif %}
 </section>
-{% if plan.confirmed is not none %}
-<section class="panel confirmed"><h2>Confirmed time</h2><p>{{ options[plan.confirmed].starts_at | when }}</p></section>
-{% else %}
-{% if owner %}<p class="panel"><a href="{{ url_for('edit_plan', plan_id=plan.id) }}">Edit poll</a></p>{% endif %}
+{% if owner or plan.confirmed is none %}
 <section class="panel share">
-<h2>Share the vote</h2>
-<label for="share-link" class="muted">Anyone with the link can vote.</label>
+<h2>Poll link</h2>
+<label for="share-link" class="muted">Share this link so friends can open this poll.</label>
 <div class="share-row">
 <input id="share-link" type="url" readonly value="{{ url_for('plan', plan_id=plan.id, _external=true, _scheme='https' if config.SESSION_COOKIE_SECURE else none) }}">
 <button type="button" id="copy-link">Copy link</button>
 </div>
+<p><a href="{{ url_for('plan', plan_id=plan.id) }}">Open this poll</a></p>
 <p id="share-status" role="status"></p>
 </section>
+{% endif %}
+{% if plan.confirmed is not none %}
+<section class="panel confirmed"><h2>Confirmed time</h2><p>{{ options[plan.confirmed].starts_at | when }}</p></section>
+{% else %}
+{% if owner %}<p class="panel"><a href="{{ url_for('edit_plan', plan_id=plan.id) }}">Edit poll</a></p>{% endif %}
 {% if previous %}
 <section class="panel"><h2>Your reply</h2><p>{{ previous.name }}</p>
 {% for option in options %}

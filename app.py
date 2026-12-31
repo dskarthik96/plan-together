@@ -88,7 +88,13 @@ def create_app(config=None):
 
     @app.get("/")
     def home():
-        return render_template("home.html", form={}, editing=False)
+        polls = organizer_polls(db(), session["visitor"])
+        response = app.make_response(render_template(
+            "home.html", form={}, editing=False, polls=polls,
+            show_create=not polls or request.args.get("new") == "1",
+        ))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     @app.post("/plans")
     def create_plan():
@@ -96,7 +102,7 @@ def create_app(config=None):
             title, budget, zone, venue, times = plan_fields(request.form)
         except ValueError as error:
             flash(str(error))
-            return render_template("home.html", form=request.form, editing=False), 400
+            return render_template("home.html", form=request.form, editing=False, show_create=True), 400
         plan_id = secrets.token_urlsafe(16)
         with db() as connection:
             connection.execute("INSERT INTO plans VALUES (?, ?, ?, ?, ?, NULL)",
@@ -253,6 +259,8 @@ def create_app(config=None):
         owner = session["visitor"]
         with db() as connection:
             connection.execute("BEGIN")
+            open_polls = [poll for poll in organizer_polls(connection, owner)
+                          if poll["starts_at"] is None]
             outings = connection.execute("""
                 SELECT p.id, p.title, p.timezone, v.name AS venue, o.starts_at,
                     h.plan_id IS NOT NULL AS recorded, n.notes,
@@ -284,7 +292,7 @@ def create_app(config=None):
                 place = places.setdefault(" ".join(name.casefold().split()), {"name": name, "visits": 0})
                 place["visits"] += 1
         response = app.make_response(render_template(
-            "dashboard.html", outings=outings,
+            "dashboard.html", outings=outings, open_polls=open_polls,
             friends=sorted(friends.values(), key=lambda row: row["name"].casefold()),
             places=sorted(places.values(), key=lambda row: (-row["visits"], row["name"].casefold())),
         ))
@@ -383,3 +391,14 @@ def save_venue(connection, plan_id, venue):
         """, (plan_id, venue))
     else:
         connection.execute("DELETE FROM venues WHERE plan_id = ?", (plan_id,))
+
+
+def organizer_polls(connection, owner):
+    return connection.execute("""
+        SELECT p.id, p.title, p.timezone, o.starts_at,
+               (SELECT COUNT(*) FROM ballots b WHERE b.plan_id = p.id) AS replies
+        FROM plans p
+        LEFT JOIN options o ON o.plan_id = p.id AND o.position = p.confirmed
+        WHERE p.owner = ?
+        ORDER BY p.rowid DESC
+    """, (owner,)).fetchall()

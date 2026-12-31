@@ -1,0 +1,9 @@
+{% for poll in polls %}
+<article class="result">
+<div>
+<h3><a href="{{ url_for('plan', plan_id=poll.id) }}">{{ poll.title }}</a></h3>
+<p>{% if poll.starts_at %}Confirmed · {{ poll.starts_at | when }} · {{ poll.timezone }} · {% endif %}{{ poll.replies }} {{ 'reply' if poll.replies == 1 else 'replies' }}</p>
+</div>
+<a href="{{ url_for('plan', plan_id=poll.id) }}">View results</a>
+</article>
+{% endfor %}

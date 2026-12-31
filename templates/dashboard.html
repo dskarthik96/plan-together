@@ -6,6 +6,12 @@
 <p>Attendance and places from plans you organized in this browser.</p>
 </section>
 <section class="panel">
+<h2>Open polls</h2>
+{% if open_polls %}
+{% with polls=open_polls %}{% include "poll_list.html" %}{% endwith %}
+{% else %}<p>Your open polls will appear here.</p>{% endif %}
+</section>
+<section class="panel">
 <h2>Attendance outlook</h2>
 <p class="muted">Estimates use recorded turnout across your outings. Guests need three recorded outcomes in the same browser before an estimate appears.</p>
 {% for friend in friends %}

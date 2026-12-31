@@ -1,5 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
+{% if polls %}
+<section class="panel">
+<h2>Your polls</h2>
+{% include "poll_list.html" %}
+{% if not show_create %}<a href="{{ url_for('home', new=1) }}">Create a new poll</a>{% endif %}
+</section>
+{% endif %}
+{% if editing or show_create %}
 <section class="intro">
 <h1>{{ "Edit poll" if editing else "Pick a time together." }}</h1>
 {% if not editing %}<p>Settle dinner plans without the back-and-forth. Share three times, let friends vote without signing up, and confirm the date in one place.</p>{% endif %}
@@ -27,4 +35,5 @@
 {% if editing %}<p class="muted">Changing a proposed time or timezone clears existing replies. Friends can vote again from the same link.</p>{% endif %}
 <button type="submit">{{ 'Save changes' if editing else 'Create plan' }}</button>
 </form>
+{% endif %}
 {% endblock %}
