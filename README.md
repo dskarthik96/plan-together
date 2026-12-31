@@ -1,5 +1,9 @@
 # Plan Together
 
+Create a group scheduling poll, share one link and confirm a time. Friends can vote without an account. The app uses Python, Flask and SQLite.
+
+[See screenshots](#screenshots) · [Run locally](#try-it-locally) · [Host your own](#host-it-at-a-public-url)
+
 **Live demo:** [plan-together.onrender.com](https://plan-together.onrender.com/) runs on Render’s free tier. The first request after inactivity may take about a minute. Polls and outing history use temporary SQLite storage and can be lost after a restart or redeploy.
 
 I built Plan Together for the point in a group chat when everyone wants to meet, but no one has settled on a time. For a dinner with friends, I want to put three options in one link, see who can make each one, and confirm a date without reading back through the chat.
